@@ -41,6 +41,9 @@
         <div class="p-4 border-t border-gray-100 text-sm">
           <div class="flex justify-between text-lg font-extrabold"><span>Total vendido</span><span>@pesos($abierta->ventas_sum_total ?? 0)</span></div>
         </div>
+        <div class="flex justify-end p-4 border-t border-gray-100">
+          <a href="{{ route('caja.show', $abierta) }}" class="px-4 py-2 rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">Ver resumen y cerrar</a>
+        </div>
       </section>
     @else
       <!-- ---------- Abrir caja ---------- -->
@@ -82,12 +85,13 @@
               <th class="px-4 py-3 font-semibold text-right">Total vendido</th>
               <th class="px-4 py-3 font-semibold">Estado</th>
               <th class="px-4 py-3 font-semibold">Cierre</th>
+              <th class="px-4 py-3"></th>
             </tr>
           </thead>
           <tbody>
             @forelse ($cajas as $caja)
               <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50">
-                <td class="px-4 py-3 font-semibold whitespace-nowrap">Caja #{{ $caja->id }}</td>
+                <td class="px-4 py-3 whitespace-nowrap"><a href="{{ route('caja.show', $caja) }}" class="text-brand font-semibold">Caja #{{ $caja->id }}</a></td>
                 <td class="px-4 py-3 text-gray-600">{{ $caja->cajero->nombre }}</td>
                 <td class="px-4 py-3 whitespace-nowrap text-gray-600">{{ $caja->abierta_en->format('d/m/Y H:i') }}</td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">@pesos($caja->base_inicial)</td>
@@ -101,10 +105,11 @@
                   @endif
                 </td>
                 <td class="px-4 py-3 whitespace-nowrap text-gray-600">{{ $caja->cerrada_en?->format('d/m/Y H:i') ?? '—' }}</td>
+                <td class="px-4 py-3 text-right"><a href="{{ route('caja.show', $caja) }}" class="text-brand font-semibold">Ver</a></td>
               </tr>
             @empty
               <tr>
-                <td colspan="8" class="px-4 py-10 text-center text-gray-400">
+                <td colspan="9" class="px-4 py-10 text-center text-gray-400">
                   <div class="text-4xl mb-2">💵</div>
                   Todavía no hay cajas.
                 </td>

@@ -14,13 +14,13 @@ Punto de venta (POS) web que factura electrónicamente con el API DIAN Enterpris
 
 | Ruta | Qué hay |
 | --- | --- |
-| `routes/web.php` | Todas las rutas (en español): `/ingresar`, `/salir`, `/pos`, `/ventas`, `/ventas/{venta}`, `/ventas/{venta}/reenviar`, `/ventas/{venta}/estado`, `/caja` (GET ver, POST abrir), `/configuracion` (solo admin) |
+| `routes/web.php` | Todas las rutas (en español): `/ingresar`, `/salir`, `/pos`, `/ventas`, `/ventas/{venta}`, `/ventas/{venta}/reenviar`, `/ventas/{venta}/estado`, `/caja` (GET ver, POST abrir), `/caja/{caja}` (resumen imprimible), `/caja/{caja}/cerrar`, `/configuracion` (solo admin) |
 | `app/Http/Controllers` | `AutenticacionController`, `PosController`, `VentaController`, `CajaController`, `ConfiguracionController`. Delgados: validan con FormRequest y llaman al servicio |
 | `app/Http/Requests` | Un `FormRequest` por formulario, con `messages()` y `attributes()` en español |
 | `app/Http/Middleware/VerificarRol.php` | Alias `rol` (`->middleware('rol:admin')`) |
 | `app/Http/Middleware/VerificarActivo.php` | Alias `activo`: cierra la sesión de un usuario desactivado en cada petición |
 | `app/Services/VentaService.php` | **Único lugar donde se crean ventas** (`registrar()`), y también `reenviar()` y `consultarEstado()` |
-| `app/Services/CajaService.php` | `abrir()`: abre la caja del usuario con la base inicial (una caja abierta por usuario) |
+| `app/Services/CajaService.php` | `abrir()`: abre la caja del usuario con la base inicial (una caja abierta por usuario). `cerrar()`: bloquea la fila y guarda `cerrada_en`; la caja cerrada no admite ventas. `resumen()`: totales por medio de pago (en centavos), efectivo esperado y documentos del turno. Ver y cerrar: solo el dueño o un admin (`Caja::accesiblePara()`) |
 | `app/Services/ApiDianService.php` | Único cliente HTTP del API DIAN: `enviarFactura()`, `consultarZip()` e `interpretar()` de la respuesta |
 | `app/Models` | Modelos en español con `$table` explícito |
 | `app/Support/Formato.php` | `Formato::pesos()`; en Blade, `@pesos($valor)` |

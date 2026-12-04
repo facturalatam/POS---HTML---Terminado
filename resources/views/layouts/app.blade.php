@@ -14,11 +14,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gray-100 font-sans text-ink">
-<div class="flex h-screen overflow-hidden">
+<body class="bg-gray-100 font-sans text-ink print:bg-white">
+<div class="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
 
   <!-- ============ MENÚ LATERAL ============ -->
-  <aside class="hidden md:flex w-60 flex-col bg-white border-r border-gray-200">
+  <aside class="hidden md:flex w-60 flex-col bg-white border-r border-gray-200 print:hidden">
     <div class="flex items-center gap-2 px-5 h-16 border-b border-gray-100">
       <div class="w-8 h-8 rounded-lg bg-brand text-white grid place-items-center font-bold">F</div>
       <span class="font-extrabold text-base whitespace-nowrap">Facturalatam <span class="text-brand">POS</span></span>
@@ -48,7 +48,7 @@
 
   <!-- ============ CONTENIDO ============ -->
   <div class="flex-1 flex flex-col min-w-0">
-    <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between gap-4 px-6">
+    <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between gap-4 px-6 print:hidden">
       <div class="min-w-0 flex-1">@yield('cabecera')</div>
       <div class="flex items-center gap-3">
         @if ($enHabilitacion)
@@ -77,7 +77,7 @@
 
 @stack('modales')
 
-<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate2 text-white text-sm px-4 py-2 rounded-lg hidden z-50"></div>
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate2 text-white text-sm px-4 py-2 rounded-lg hidden z-50 print:hidden"></div>
 
 @stack('scripts')
 </body>

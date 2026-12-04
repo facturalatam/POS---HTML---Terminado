@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AbrirCajaRequest;
+use App\Http\Requests\CerrarCajaRequest;
 use App\Models\Caja;
+use App\Models\Configuracion;
 use App\Services\CajaService;
 use App\Support\Formato;
 use Illuminate\Http\RedirectResponse;
@@ -42,5 +44,27 @@ class CajaController extends Controller
         return redirect()
             ->route('pos')
             ->with('estado', "Caja #{$caja->id} abierta con base ".Formato::pesos($caja->base_inicial).'.');
+    }
+
+    public function show(Request $request, Caja $caja, CajaService $servicio): View
+    {
+        abort_unless($caja->accesiblePara($request->user()), 403, 'Solo puede ver sus propias cajas.');
+
+        $caja->load('cajero');
+
+        return view('caja.show', [
+            'caja' => $caja,
+            'resumen' => $servicio->resumen($caja),
+            'nit' => Configuracion::actual()->nit_emisor,
+        ]);
+    }
+
+    public function cerrar(CerrarCajaRequest $request, Caja $caja, CajaService $servicio): RedirectResponse
+    {
+        $caja = $servicio->cerrar($caja);
+
+        return redirect()
+            ->route('caja.show', $caja)
+            ->with('estado', "Caja #{$caja->id} cerrada el {$caja->cerrada_en->format('d/m/Y H:i')}.");
     }
 }

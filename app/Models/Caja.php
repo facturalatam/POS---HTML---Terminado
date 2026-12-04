@@ -42,6 +42,11 @@ class Caja extends Model
         return $this->cerrada_en === null;
     }
 
+    public function accesiblePara(Usuario $usuario): bool
+    {
+        return $usuario->esAdmin() || (int) $this->usuario_id === (int) $usuario->id;
+    }
+
     public function scopeAbiertas(Builder $query): Builder
     {
         return $query->whereNull('cerrada_en');

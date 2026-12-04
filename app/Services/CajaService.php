@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Caja;
+use App\Models\MedioPago;
 use App\Models\Usuario;
+use App\Models\Venta;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +36,77 @@ class CajaService
         } catch (UniqueConstraintViolationException) {
             throw $this->yaAbierta($cajero->cajaAbierta()->first());
         }
+    }
+
+    public function cerrar(Caja $caja): Caja
+    {
+        return DB::transaction(function () use ($caja) {
+            // Bloquea la misma fila que la venta para no cerrar en medio de un cobro
+            $caja = Caja::query()->lockForUpdate()->findOrFail($caja->id);
+
+            if (! $caja->estaAbierta()) {
+                throw ValidationException::withMessages([
+                    'caja' => "La caja #{$caja->id} ya está cerrada desde el {$caja->cerrada_en->format('d/m/Y H:i')}.",
+                ]);
+            }
+
+            $caja->update(['cerrada_en' => now()]);
+
+            return $caja;
+        });
+    }
+
+    public function resumen(Caja $caja): array
+    {
+        $ventas = $caja->ventas()->with(['cliente', 'medioPago'])->orderBy('id')->get();
+
+        $porMedio = $ventas->groupBy('medio_pago_id');
+
+        $total = 0;
+        $efectivo = 0;
+        $medios = [];
+
+        $listado = MedioPago::query()
+            ->where('activo', true)
+            ->orWhereIn('id', $porMedio->keys())
+            ->orderBy('orden')
+            ->get();
+
+        foreach ($listado as $medio) {
+            $grupo = $porMedio->get($medio->id, collect());
+            $centavos = $grupo->sum(fn (Venta $venta) => $this->centavos($venta->total));
+
+            $total += $centavos;
+            if ($medio->esEfectivo()) {
+                $efectivo += $centavos;
+            }
+
+            $medios[] = [
+                'nombre' => $medio->nombre,
+                'cantidad' => $grupo->count(),
+                'total' => $this->pesos($centavos),
+            ];
+        }
+
+        return [
+            'ventas' => $ventas,
+            'medios' => $medios,
+            'cantidad' => $ventas->count(),
+            'total' => $this->pesos($total),
+            'efectivo' => $this->pesos($efectivo),
+            'efectivo_en_caja' => $this->pesos($this->centavos($caja->base_inicial) + $efectivo),
+            'sin_aceptar' => $ventas->where('estado', '!=', Venta::ACEPTADA)->count(),
+        ];
+    }
+
+    protected function centavos($valor): int
+    {
+        return (int) round(((float) $valor) * 100);
+    }
+
+    protected function pesos(int $centavos): string
+    {
+        return number_format($centavos / 100, 2, '.', '');
     }
 
     protected function yaAbierta(?Caja $caja): ValidationException

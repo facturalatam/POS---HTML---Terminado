@@ -11,6 +11,11 @@ document.addEventListener('submit', (e) => {
   });
 });
 
+// Botones con data-imprimir abren el diálogo de impresión
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-imprimir]')) window.print();
+});
+
 window.addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   document.querySelectorAll('form button[disabled]').forEach((b) => { b.disabled = false; });
