@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Caja;
 use App\Models\Configuracion;
 use App\Models\MedioPago;
 use App\Models\Producto;
@@ -23,6 +24,11 @@ class VentaService
     // Único punto donde se crean ventas
     public function registrar(Usuario $cajero, array $datos): Venta
     {
+        $caja = $cajero->cajaAbierta()->first();
+        if (! $caja) {
+            throw $this->sinCaja();
+        }
+
         $lineas = $this->calcularLineas($datos['items']);
         $subtotal = array_sum(array_column($lineas, 'base'));
         $iva = array_sum(array_column($lineas, 'iva'));
@@ -45,13 +51,19 @@ class VentaService
         Configuracion::actual();
 
         try {
-            $venta = DB::transaction(function () use ($cajero, $datos, $medio, $lineas, $subtotal, $iva, $total, $recibido) {
+            $venta = DB::transaction(function () use ($cajero, $caja, $datos, $medio, $lineas, $subtotal, $iva, $total, $recibido) {
+                // La caja debe seguir abierta mientras se guarda la venta
+                if (! Caja::query()->whereNull('cerrada_en')->lockForUpdate()->find($caja->id)) {
+                    throw $this->sinCaja();
+                }
+
                 $configuracion = Configuracion::query()->orderBy('id')->lockForUpdate()->firstOrFail();
                 $numero = $configuracion->siguiente_numero;
                 $configuracion->increment('siguiente_numero');
 
                 $venta = Venta::create([
                     'usuario_id' => $cajero->id,
+                    'caja_id' => $caja->id,
                     'cliente_id' => $datos['cliente_id'],
                     'medio_pago_id' => $medio->id,
                     'prefijo' => $configuracion->prefijo,
@@ -275,6 +287,13 @@ class VentaService
                 'base_quantity' => '1',
             ])->values()->all(),
         ];
+    }
+
+    protected function sinCaja(): ValidationException
+    {
+        return ValidationException::withMessages([
+            'caja' => 'No tiene una caja abierta. Abra la caja antes de vender.',
+        ]);
     }
 
     // En Windows max_execution_time también cuenta la espera del API

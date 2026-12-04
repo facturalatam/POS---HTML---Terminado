@@ -17,12 +17,25 @@
         <div>
           <h1 class="text-2xl font-extrabold">Punto de venta (POS)</h1>
           <p class="text-sm text-gray-500">Inicio · POS</p>
+          @if ($caja)
+            <p class="text-xs text-gray-500 mt-1">Caja #{{ $caja->id }} · abierta {{ $caja->abierta_en->format('d/m/Y H:i') }}</p>
+          @endif
           @if ($faltaNit)
             <p class="text-xs text-amber-700 mt-1">Falta el NIT del emisor en Configuración: sin él no se pueden abrir el PDF ni el XML de las facturas.</p>
           @endif
         </div>
         <button id="btnNuevo" class="px-4 py-2 rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">+ Nueva venta</button>
       </div>
+
+      @if (session('estado'))
+        <div class="mb-4 rounded-lg bg-brand-soft text-brand p-3 text-sm font-semibold">{{ session('estado') }}</div>
+      @endif
+      @unless ($caja)
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 text-amber-800 p-3 text-sm">
+          <p class="font-semibold">No tiene una caja abierta: abra la caja para poder cobrar.</p>
+          <a href="{{ route('caja.index') }}" class="px-4 py-2 rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">Abrir caja</a>
+        </div>
+      @endunless
 
       <div class="bg-white rounded-2xl border border-gray-200 p-4 flex-1 flex flex-col min-h-0">
         <div class="flex flex-wrap gap-3 mb-4">

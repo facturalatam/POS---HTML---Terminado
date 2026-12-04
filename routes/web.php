@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AutenticacionController;
+use App\Http\Controllers\CajaController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\VentaController;
@@ -23,6 +24,9 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/ventas/{venta}', [VentaController::class, 'show'])->name('ventas.show');
     Route::post('/ventas/{venta}/reenviar', [VentaController::class, 'reenviar'])->name('ventas.reenviar');
     Route::post('/ventas/{venta}/estado', [VentaController::class, 'consultarEstado'])->name('ventas.estado');
+
+    Route::get('/caja', [CajaController::class, 'index'])->name('caja.index');
+    Route::post('/caja', [CajaController::class, 'abrir'])->name('caja.abrir');
 
     Route::middleware('rol:admin')->group(function () {
         Route::get('/configuracion', [ConfiguracionController::class, 'edit'])->name('configuracion.edit');

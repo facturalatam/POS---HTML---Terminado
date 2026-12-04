@@ -32,6 +32,7 @@ class Venta extends Model
 
     protected $fillable = [
         'usuario_id',
+        'caja_id',
         'cliente_id',
         'medio_pago_id',
         'prefijo',
@@ -76,6 +77,11 @@ class Venta extends Model
     public function cajero(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'usuario_id');
+    }
+
+    public function caja(): BelongsTo
+    {
+        return $this->belongsTo(Caja::class);
     }
 
     public function cliente(): BelongsTo

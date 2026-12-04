@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Caja;
 use App\Models\Cliente;
 use App\Models\Configuracion;
 use App\Models\MedioPago;
@@ -19,9 +20,25 @@ class VentaTest extends TestCase
 
     protected bool $seed = true;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->abrirCaja($this->cajero());
+    }
+
     private function cajero(): Usuario
     {
         return Usuario::where('email', 'cajero@pos.test')->firstOrFail();
+    }
+
+    private function abrirCaja(Usuario $usuario): Caja
+    {
+        return Caja::create([
+            'usuario_id' => $usuario->id,
+            'base_inicial' => 100000,
+            'abierta_en' => now(),
+        ]);
     }
 
     // 2 Café americano + 1 Hamburguesa, en efectivo con $ 50.000
@@ -100,9 +117,11 @@ class VentaTest extends TestCase
     public function test_ventas_seguidas_toman_consecutivos_distintos(): void
     {
         Http::fake(['apidian.test/*' => Http::response($this->respuestaAceptada())]);
+        $admin = Usuario::where('email', 'admin@pos.test')->first();
+        $this->abrirCaja($admin);
 
         $this->actingAs($this->cajero())->postJson('/ventas', $this->venta())->assertJsonPath('numero', 'SETP990000001');
-        $this->actingAs(Usuario::where('email', 'admin@pos.test')->first())->postJson('/ventas', $this->venta())->assertJsonPath('numero', 'SETP990000002');
+        $this->actingAs($admin)->postJson('/ventas', $this->venta())->assertJsonPath('numero', 'SETP990000002');
 
         $this->assertSame([990000001, 990000002], Venta::orderBy('id')->pluck('numero')->all());
         $this->assertSame(990000003, Configuracion::actual()->siguiente_numero);
@@ -302,6 +321,52 @@ class VentaTest extends TestCase
         $this->assertSame('39270.00', $venta->recibido);
         $this->assertSame('0.00', $venta->cambio);
         Http::assertSent(fn (Request $r) => $r['payment_form']['payment_method_id'] === 48);
+    }
+
+    public function test_sin_caja_abierta_no_vende(): void
+    {
+        Http::fake();
+        Caja::query()->update(['cerrada_en' => now()]);
+
+        $this->actingAs($this->cajero())
+            ->postJson('/ventas', $this->venta())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('caja');
+
+        $this->assertSame(0, Venta::count());
+        $this->assertSame(990000001, Configuracion::actual()->siguiente_numero);
+        Http::assertNothingSent();
+    }
+
+    public function test_la_caja_de_otro_usuario_no_sirve_para_vender(): void
+    {
+        Http::fake();
+        $admin = Usuario::where('email', 'admin@pos.test')->first();
+
+        $this->actingAs($admin)
+            ->postJson('/ventas', $this->venta())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('caja');
+
+        $this->assertSame(0, Venta::count());
+        Http::assertNothingSent();
+    }
+
+    public function test_la_venta_queda_ligada_a_la_caja(): void
+    {
+        Http::fake(['apidian.test/*' => Http::response($this->respuestaAceptada())]);
+        $caja = $this->cajero()->cajaAbierta()->first();
+
+        $this->actingAs($this->cajero())->postJson('/ventas', $this->venta())->assertCreated();
+
+        $venta = Venta::sole();
+        $this->assertEquals($caja->id, $venta->caja_id);
+        $this->assertSame('39270.00', $venta->total);
+
+        $this->actingAs($this->cajero())
+            ->get('/ventas/'.$venta->id)
+            ->assertOk()
+            ->assertSee('Caja #'.$caja->id);
     }
 
     public function test_el_token_no_llega_al_navegador(): void

@@ -9,7 +9,8 @@ Punto de venta (POS) web que emite la factura electrónica con el API DIAN Enter
 
 - **Inicio de sesión** con roles `admin` y `cajero`.
 - **Punto de venta:** categorías, buscador (Ctrl+K), carrito, IVA 19 %, medios de pago (efectivo, tarjeta débito, tarjeta crédito y transferencia), teclado para el efectivo con cambio, y resultado con CUFE, QR y enlaces al PDF y al XML.
-- **Ventas:** cada venta queda guardada con su detalle, el cajero, el medio de pago, los totales y la respuesta del API. Si el API falla o la DIAN rechaza, la venta se reenvía desde su detalle con el mismo número.
+- **Caja:** cada usuario abre su caja con la base inicial antes de vender (una caja abierta a la vez). La pantalla muestra la caja abierta y las anteriores; el `admin` ve las de todos.
+- **Ventas:** cada venta queda guardada con su detalle, la caja, el cajero, el medio de pago, los totales y la respuesta del API. Si el API falla o la DIAN rechaza, la venta se reenvía desde su detalle con el mismo número.
 - **Consecutivo en la base de datos:** no se repite aunque dos cajeros vendan al mismo tiempo.
 - **Configuración** (solo `admin`): NIT del emisor, prefijo, resolución, siguiente número, TestSetId y envío de correo.
 - **El token del API está solo en el servidor** (`.env`). El navegador habla con el backend, y el backend con el API: ya no hace falta abrir CORS.

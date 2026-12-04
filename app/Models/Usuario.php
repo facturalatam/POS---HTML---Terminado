@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class Usuario extends Authenticatable
@@ -42,6 +43,16 @@ class Usuario extends Authenticatable
     public function ventas(): HasMany
     {
         return $this->hasMany(Venta::class);
+    }
+
+    public function cajas(): HasMany
+    {
+        return $this->hasMany(Caja::class);
+    }
+
+    public function cajaAbierta(): HasOne
+    {
+        return $this->hasOne(Caja::class)->whereNull('cerrada_en');
     }
 
     public function esAdmin(): bool

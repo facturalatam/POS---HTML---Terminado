@@ -14,17 +14,18 @@ Punto de venta (POS) web que factura electrónicamente con el API DIAN Enterpris
 
 | Ruta | Qué hay |
 | --- | --- |
-| `routes/web.php` | Todas las rutas (en español): `/ingresar`, `/salir`, `/pos`, `/ventas`, `/ventas/{venta}`, `/ventas/{venta}/reenviar`, `/ventas/{venta}/estado`, `/configuracion` (solo admin) |
-| `app/Http/Controllers` | `AutenticacionController`, `PosController`, `VentaController`, `ConfiguracionController`. Delgados: validan con FormRequest y llaman al servicio |
+| `routes/web.php` | Todas las rutas (en español): `/ingresar`, `/salir`, `/pos`, `/ventas`, `/ventas/{venta}`, `/ventas/{venta}/reenviar`, `/ventas/{venta}/estado`, `/caja` (GET ver, POST abrir), `/configuracion` (solo admin) |
+| `app/Http/Controllers` | `AutenticacionController`, `PosController`, `VentaController`, `CajaController`, `ConfiguracionController`. Delgados: validan con FormRequest y llaman al servicio |
 | `app/Http/Requests` | Un `FormRequest` por formulario, con `messages()` y `attributes()` en español |
 | `app/Http/Middleware/VerificarRol.php` | Alias `rol` (`->middleware('rol:admin')`) |
 | `app/Http/Middleware/VerificarActivo.php` | Alias `activo`: cierra la sesión de un usuario desactivado en cada petición |
 | `app/Services/VentaService.php` | **Único lugar donde se crean ventas** (`registrar()`), y también `reenviar()` y `consultarEstado()` |
+| `app/Services/CajaService.php` | `abrir()`: abre la caja del usuario con la base inicial (una caja abierta por usuario) |
 | `app/Services/ApiDianService.php` | Único cliente HTTP del API DIAN: `enviarFactura()`, `consultarZip()` e `interpretar()` de la respuesta |
 | `app/Models` | Modelos en español con `$table` explícito |
 | `app/Support/Formato.php` | `Formato::pesos()`; en Blade, `@pesos($valor)` |
 | `resources/views/layouts/app.blade.php` | Menú lateral, cabecera y pilas `modales` y `scripts` |
-| `resources/views/{pos,ventas,configuracion,auth}` | Pantallas |
+| `resources/views/{pos,ventas,caja,configuracion,auth}` | Pantallas |
 | `resources/js/pos.js` | Pantalla de venta (carrito, cobro, resultado). Recibe los datos en `window.datosPos` y llama a `POST /ventas` con `fetch` y el token CSRF |
 | `resources/js/app.js` | Comportamiento común: `data-confirmar` en formularios y bloqueo del botón al enviar |
 | `resources/css/app.css` | Tema: `brand` #0047AB, `brand-dark`, `brand-soft`, `ink`, `slate2` y la fuente Plus Jakarta Sans |
@@ -38,19 +39,20 @@ Punto de venta (POS) web que factura electrónicamente con el API DIAN Enterpris
 - `clientes` (`Cliente`): datos del adquiriente. Los `tipo_*_id` y `municipio_id` son ids de las tablas del API. `datosApi()` arma el bloque `customer`.
 - `medios_pago` (`MedioPago`): `codigo_dian` 10 efectivo, 47 transferencia, 48 tarjeta crédito, 49 tarjeta débito.
 - `configuraciones` (`Configuracion`): **una sola fila** (`Configuracion::actual()`): nit_emisor, prefijo, resolución, `siguiente_numero`, test_set_id, enviar_correo.
-- `ventas` (`Venta`): cajero (`usuario_id`), cliente, medio de pago, prefijo + `numero` (único por prefijo), resolución, fecha, subtotal, iva, total, recibido, cambio, `estado`, cufe, zip_key, qr, url_pdf, url_xml, mensaje, `solicitud` (JSON enviado), `respuesta` (JSON del API), intentos.
+- `cajas` (`Caja`): turno de caja de un usuario (`usuario_id`), `base_inicial`, `abierta_en`, `cerrada_en` (nulo = abierta). La columna generada `abierta_usuario_id` tiene índice único: un usuario no puede tener dos cajas abiertas. `Usuario::cajaAbierta()` da la caja abierta del usuario.
+- `ventas` (`Venta`): cajero (`usuario_id`), caja (`caja_id`, nulo en ventas anteriores a las cajas), cliente, medio de pago, prefijo + `numero` (único por prefijo), resolución, fecha, subtotal, iva, total, recibido, cambio, `estado`, cufe, zip_key, qr, url_pdf, url_xml, mensaje, `solicitud` (JSON enviado), `respuesta` (JSON del API), intentos.
 - `venta_detalles` (`VentaDetalle`): código, descripción, cantidad, precio, porcentaje_iva, base, iva, total.
 
 Estados de la venta: `pendiente` → `aceptada` | `enviada` (set de pruebas, falta consultar el ZipKey) | `rechazada` (la DIAN la rechazó) | `error` (el API falló o no devolvió el resultado de la DIAN). Se reenvían `rechazada`, `error` y `pendiente` cuando ya pasó el tiempo de espera del API (si no, hay un envío en curso), siempre con el mismo número y el mismo JSON. `reenviar()` bloquea la venta y la marca `pendiente` antes de llamar al API.
 
 ## Flujo de una venta
 
-1. `pos.js` manda `cliente_id`, `medio_pago_id`, `recibido` e `items` (`producto_id` y `cantidad`). Nunca manda precios.
-2. `VentaService::registrar()` recalcula todo con los precios de la base, en centavos enteros: base = precio × cantidad; IVA de la línea = round(base × 19 / 100); total = subtotal + IVA. En efectivo, recibido ≥ total; en los demás medios, recibido = total.
-3. En una transacción bloquea la fila de `configuraciones` (`lockForUpdate`), toma `siguiente_numero`, lo incrementa, guarda la venta, el detalle y el JSON de la factura.
+1. `pos.js` manda `cliente_id`, `medio_pago_id`, `recibido` e `items` (`producto_id` y `cantidad`). Nunca manda precios ni la caja.
+2. `VentaService::registrar()` exige que el usuario tenga una caja abierta (si no, error `caja` sin gastar consecutivo) y recalcula todo con los precios de la base, en centavos enteros: base = precio × cantidad; IVA de la línea = round(base × 19 / 100); total = subtotal + IVA. En efectivo, recibido ≥ total; en los demás medios, recibido = total.
+3. En una transacción bloquea la caja (debe seguir abierta) y la fila de `configuraciones` (`lockForUpdate`), toma `siguiente_numero`, lo incrementa, guarda la venta con su `caja_id`, el detalle y el JSON de la factura.
 4. Después del commit llama al API (`invoice`, o `invoice/{testSetId}` si hay TestSetId) y guarda el estado, el CUFE y el mensaje. Si el API falla, la venta queda guardada con el estado `error`.
 
-Las reglas nuevas de las ventas (por ejemplo, exigir caja abierta) van en `VentaService::registrar()`, no en el controlador ni en el JavaScript.
+Las reglas nuevas de las ventas (como la de la caja abierta) van en `VentaService::registrar()`, no en el controlador ni en el JavaScript.
 
 ## Reglas
 

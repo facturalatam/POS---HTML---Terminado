@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Caja;
 use App\Models\Cliente;
 use App\Models\Configuracion;
 use App\Models\MedioPago;
@@ -54,6 +55,7 @@ class ConfiguracionTest extends TestCase
     public function test_no_acepta_un_numero_ya_usado(): void
     {
         Http::fake(['apidian.test/*' => Http::response(['success' => true, 'ResponseDian' => ['IsValid' => 'true']])]);
+        Caja::create(['usuario_id' => $this->admin()->id, 'base_inicial' => 0, 'abierta_en' => now()]);
 
         $this->actingAs($this->admin())->postJson('/ventas', [
             'cliente_id' => Cliente::value('id'),

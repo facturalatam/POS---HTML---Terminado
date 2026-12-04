@@ -44,7 +44,7 @@ class VentaController extends Controller
 
     public function show(Venta $venta): View
     {
-        $venta->load(['cliente', 'cajero', 'medioPago', 'detalles']);
+        $venta->load(['caja', 'cliente', 'cajero', 'medioPago', 'detalles']);
 
         return view('ventas.show', ['venta' => $venta]);
     }

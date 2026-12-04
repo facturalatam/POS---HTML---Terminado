@@ -141,6 +141,7 @@
         <div><p class="text-xs text-gray-500">Fecha</p><p class="font-semibold">{{ $venta->fecha->format('d/m/Y H:i:s') }}</p></div>
         <div><p class="text-xs text-gray-500">Cliente</p><p class="font-semibold">{{ $venta->cliente->nombre }}</p><p class="text-gray-500">{{ $venta->cliente->numero_identificacion }}{{ $venta->cliente->dv !== null ? '-'.$venta->cliente->dv : '' }}</p></div>
         <div><p class="text-xs text-gray-500">Cajero</p><p class="font-semibold">{{ $venta->cajero->nombre }}</p></div>
+        <div><p class="text-xs text-gray-500">Caja</p><p class="font-semibold">{{ $venta->caja ? 'Caja #'.$venta->caja->id.' · abierta '.$venta->caja->abierta_en->format('d/m/Y H:i') : 'Sin caja' }}</p></div>
         <div><p class="text-xs text-gray-500">Medio de pago</p><p class="font-semibold">{{ $venta->medioPago->nombre }} <span class="text-gray-400 font-normal">(código DIAN {{ $venta->medioPago->codigo_dian }})</span></p></div>
         <div><p class="text-xs text-gray-500">Resolución</p><p class="font-semibold">{{ $venta->resolucion }}</p></div>
         <div><p class="text-xs text-gray-500">Envíos al API</p><p class="font-semibold">{{ $venta->intentos }}{{ $venta->enviada_en ? ' · último '.$venta->enviada_en->format('d/m/Y H:i') : '' }}</p></div>

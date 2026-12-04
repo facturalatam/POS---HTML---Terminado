@@ -19,6 +19,7 @@ let medioPago = MEDIOS_PAGO[0];
 let montoTexto = '';
 let siguiente = DATOS.siguiente;
 let enviando = false;
+let cajaAbierta = Boolean(DATOS.caja);
 
 // ---------------------------------------------------------------------------
 // 3. Utilidades
@@ -110,7 +111,7 @@ function pintarCarrito() {
   $('subtotal').textContent = pesos(subtotal);
   $('iva').textContent = pesos(iva);
   $('total').textContent = pesos(total);
-  $('btnCobrar').disabled = lineas.length === 0 || enviando;
+  $('btnCobrar').disabled = lineas.length === 0 || enviando || !cajaAbierta;
 }
 
 function agregar(codigo) {
@@ -222,6 +223,11 @@ async function facturar() {
 
   try {
     const r = await pedir(DATOS.rutas.registrar, cuerpo);
+    if (r.status === 422 && r.datos && r.datos.errors && r.datos.errors.caja) {
+      cajaAbierta = false;
+      mostrarSinCaja(r.datos.errors.caja[0]);
+      return;
+    }
     if (r.status === 422) {
       enviando = false;
       cerrar('modalResultado');
@@ -256,6 +262,16 @@ function mostrarFallo(titulo, mensaje, r) {
       <p class="mt-1">Revisa el listado de <a class="underline font-semibold" href="${escapar(DATOS.rutas.ventas)}">Ventas</a> antes de cobrar de nuevo.</p>
     </div>`;
   $('resResponse').textContent = r ? `HTTP ${r.status}\n\n` + JSON.stringify(r.datos, null, 2) : '';
+}
+
+function mostrarSinCaja(mensaje) {
+  $('resTitulo').textContent = 'No se pudo registrar la venta';
+  $('resResumen').innerHTML = `
+    <div class="rounded-lg bg-amber-50 text-amber-800 p-3 space-y-3">
+      <p class="font-semibold">${escapar(mensaje)}</p>
+      <p>La venta no se guardó. Abre la caja y vuelve a cobrar.</p>
+      <a href="${escapar(DATOS.rutas.caja)}" class="inline-block px-4 py-2 rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">Abrir caja</a>
+    </div>`;
 }
 
 function mostrarResultado(v) {

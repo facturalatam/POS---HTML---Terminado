@@ -8,13 +8,15 @@ use App\Models\Configuracion;
 use App\Models\MedioPago;
 use App\Models\Producto;
 use App\Services\VentaService;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PosController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $configuracion = Configuracion::actual();
+        $caja = $request->user()->cajaAbierta()->first();
 
         $datos = [
             'categorias' => Categoria::query()->orderBy('orden')->orderBy('nombre')->pluck('nombre'),
@@ -44,12 +46,18 @@ class PosController extends Controller
                 ]),
             'iva' => VentaService::IVA,
             'siguiente' => $configuracion->prefijo.$configuracion->siguiente_numero,
+            'caja' => $caja?->id,
             'rutas' => [
                 'registrar' => route('ventas.store'),
                 'ventas' => route('ventas.index'),
+                'caja' => route('caja.index'),
             ],
         ];
 
-        return view('pos.index', ['datos' => $datos, 'faltaNit' => blank($configuracion->nit_emisor)]);
+        return view('pos.index', [
+            'datos' => $datos,
+            'caja' => $caja,
+            'faltaNit' => blank($configuracion->nit_emisor),
+        ]);
     }
 }

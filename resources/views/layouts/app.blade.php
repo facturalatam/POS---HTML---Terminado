@@ -33,6 +33,7 @@
     <nav class="px-3 space-y-1 text-sm">
       <a class="{{ request()->routeIs('pos') ? $enlaceActivo : $enlace }}" href="{{ route('pos') }}">Punto de venta</a>
       <a class="{{ request()->routeIs('ventas.*') ? $enlaceActivo : $enlace }}" href="{{ route('ventas.index') }}">Ventas</a>
+      <a class="{{ request()->routeIs('caja.*') ? $enlaceActivo : $enlace }}" href="{{ route('caja.index') }}">Caja</a>
       @if ($usuario->esAdmin())
         <p class="px-3 pt-4 pb-1 text-xs uppercase tracking-wide text-gray-400">Sistema</p>
         <a class="{{ request()->routeIs('configuracion.*') ? $enlaceActivo : $enlace }}" href="{{ route('configuracion.edit') }}">Configuración</a>
@@ -58,6 +59,7 @@
         <nav class="md:hidden flex items-center gap-3 text-sm font-semibold text-brand">
           <a href="{{ route('pos') }}">POS</a>
           <a href="{{ route('ventas.index') }}">Ventas</a>
+          <a href="{{ route('caja.index') }}">Caja</a>
           @if ($usuario->esAdmin())
             <a href="{{ route('configuracion.edit') }}">Config.</a>
           @endif
