@@ -1,0 +1,31 @@
+<?php
+
+use App\Http\Controllers\AutenticacionController;
+use App\Http\Controllers\ConfiguracionController;
+use App\Http\Controllers\PosController;
+use App\Http\Controllers\VentaController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/pos');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/ingresar', [AutenticacionController::class, 'formulario'])->name('login');
+    Route::post('/ingresar', [AutenticacionController::class, 'ingresar'])->middleware('throttle:5,1')->name('ingresar');
+});
+
+Route::middleware(['auth', 'activo'])->group(function () {
+    Route::post('/salir', [AutenticacionController::class, 'salir'])->name('logout');
+
+    Route::get('/pos', [PosController::class, 'index'])->name('pos');
+
+    Route::get('/ventas', [VentaController::class, 'index'])->name('ventas.index');
+    Route::post('/ventas', [VentaController::class, 'store'])->name('ventas.store');
+    Route::get('/ventas/{venta}', [VentaController::class, 'show'])->name('ventas.show');
+    Route::post('/ventas/{venta}/reenviar', [VentaController::class, 'reenviar'])->name('ventas.reenviar');
+    Route::post('/ventas/{venta}/estado', [VentaController::class, 'consultarEstado'])->name('ventas.estado');
+
+    Route::middleware('rol:admin')->group(function () {
+        Route::get('/configuracion', [ConfiguracionController::class, 'edit'])->name('configuracion.edit');
+        Route::put('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+    });
+});

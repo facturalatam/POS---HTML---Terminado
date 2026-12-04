@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POS Facturalatam · Taller API DIAN</title>
+  <!-- Tailwind por CDN: ideal para la demo, sin instalar nada -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Librería para dibujar el código QR de la factura -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    if (window.tailwind) tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: { DEFAULT: '#0047AB', dark: '#003A8C', soft: '#E6EDF8' },
+            ink: '#111827',
+            slate2: '#1E2B3C'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .scroll-thin::-webkit-scrollbar { width: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-gray-100 font-sans text-ink">
+<div class="flex h-screen overflow-hidden">
+
+  <!-- ============ MENÚ LATERAL ============ -->
+  <aside class="hidden md:flex w-60 flex-col bg-white border-r border-gray-200">
+    <div class="flex items-center gap-2 px-5 h-16 border-b border-gray-100">
+      <div class="w-8 h-8 rounded-lg bg-brand text-white grid place-items-center font-bold">F</div>
+      <span class="font-extrabold text-base whitespace-nowrap">Facturalatam <span class="text-brand">POS</span></span>
+    </div>
+    <div class="flex items-center gap-3 px-5 py-4">
+      <div class="w-10 h-10 rounded-full bg-brand-soft text-brand grid place-items-center font-bold">CJ</div>
+      <div>
+        <p class="font-semibold text-sm">Caja 1</p>
+        <p class="text-xs text-gray-500">Cajero de turno</p>
+      </div>
+    </div>
+    <nav class="px-3 space-y-1 text-sm">
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50" href="#">Dashboard</a>
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-brand-soft text-brand font-semibold" href="#">Punto de venta</a>
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50" href="#">Clientes</a>
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50" href="#">Facturas</a>
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50" href="#">Caja</a>
+      <p class="px-3 pt-4 pb-1 text-xs uppercase tracking-wide text-gray-400">Sistema</p>
+      <button id="btnConfig" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">Configuración del API</button>
+    </nav>
+    <div class="mt-auto p-4 text-xs text-gray-400">Taller API DIAN 2027 · Clase 1</div>
+  </aside>
+
+  <!-- ============ CONTENIDO ============ -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6">
+      <div class="relative w-72 max-w-full">
+        <input id="buscarGlobal" class="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30" placeholder="Buscar (Ctrl+K)">
+        <span class="absolute left-3 top-2.5 text-gray-400 text-sm">⌕</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="ambiente" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-700">Habilitación</span>
+        <button id="btnConfig2" class="md:hidden text-sm text-brand font-semibold">Config.</button>
+      </div>
+    </header>
+
+    <main class="flex-1 flex gap-6 p-6 overflow-hidden">
+      <!-- ---------- Productos ---------- -->
+      <section class="flex-1 flex flex-col min-w-0">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h1 class="text-2xl font-extrabold">Punto de venta (POS)</h1>
+            <p class="text-sm text-gray-500">Inicio · POS</p>
+          </div>
+          <button id="btnNuevo" class="px-4 py-2 rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">+ Nueva venta</button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 flex-1 flex flex-col min-h-0">
+          <div class="flex flex-wrap gap-3 mb-4">
+            <input id="buscar" class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30" placeholder="Buscar producto o código…">
+          </div>
+          <div id="categorias" class="flex flex-wrap gap-2 mb-4"></div>
+          <div id="productos" class="flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 auto-rows-max content-start gap-4 overflow-y-auto scroll-thin pr-1 pb-1"></div>
+        </div>
+      </section>
+
+      <!-- ---------- Pedido ---------- -->
+      <section class="w-[360px] shrink-0 bg-white rounded-2xl border border-gray-200 flex flex-col">
+        <div class="p-4 border-b border-gray-100 space-y-3">
+          <label class="block text-xs font-semibold text-gray-500">Cliente</label>
+          <select id="cliente" class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm"></select>
+          <h2 class="font-bold text-lg">Pedido <span id="numPedido" class="text-brand"></span></h2>
+        </div>
+        <div id="carrito" class="flex-1 overflow-y-auto scroll-thin p-4 space-y-3"></div>
+        <div class="p-4 border-t border-gray-100 space-y-2 text-sm">
+          <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span id="subtotal">$ 0</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">IVA 19 %</span><span id="iva">$ 0</span></div>
+          <div class="flex justify-between text-lg font-extrabold pt-2 border-t border-gray-100"><span>Total</span><span id="total">$ 0</span></div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button id="btnVaciar" class="py-2.5 rounded-lg border border-gray-200 font-semibold text-gray-600 hover:bg-gray-50">Vaciar</button>
+            <button id="btnCobrar" class="py-2.5 rounded-lg bg-brand text-white font-semibold hover:bg-brand-dark disabled:opacity-40" disabled>Cobrar</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ============ MODAL: COBRO ============ -->
+<div id="modalCobro" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-40">
+  <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
+    <div class="flex items-start justify-between mb-4">
+      <h3 class="text-lg font-bold">Cobrar</h3>
+      <div class="text-right"><p class="text-xs text-gray-500">Total a pagar</p><p id="cobroTotal" class="text-xl font-extrabold text-brand">$ 0</p></div>
+    </div>
+    <div id="mediosPago" class="grid grid-cols-4 gap-2 mb-4"></div>
+    <input id="montoRecibido" class="w-full text-center text-2xl font-bold py-3 rounded-lg border border-gray-200 mb-3" readonly>
+    <div class="text-sm space-y-1 mb-3">
+      <div class="flex justify-between"><span class="text-gray-500">Recibido</span><span id="cobroRecibido">$ 0</span></div>
+      <div class="flex justify-between font-semibold"><span id="lblCambio" class="text-gray-500">Cambio</span><span id="cobroCambio">$ 0</span></div>
+    </div>
+    <div id="montosRapidos" class="grid grid-cols-4 gap-2 mb-2"></div>
+    <div id="teclado" class="grid grid-cols-3 gap-2 mb-4"></div>
+    <div class="grid grid-cols-2 gap-2">
+      <button id="btnCancelarCobro" class="py-3 rounded-lg border border-gray-200 font-semibold">Cancelar</button>
+      <button id="btnFacturar" class="py-3 rounded-lg bg-brand text-white font-semibold hover:bg-brand-dark disabled:opacity-40">Completar pago y facturar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: RESULTADO ============ -->
+<div id="modalResultado" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl w-full max-w-2xl p-6 shadow-xl max-h-[90vh] overflow-y-auto scroll-thin">
+    <div class="flex items-center justify-between mb-4">
+      <h3 id="resTitulo" class="text-lg font-bold">Enviando a la DIAN…</h3>
+      <button id="btnCerrarRes" class="text-gray-400 hover:text-gray-700 text-xl">×</button>
+    </div>
+    <div id="resResumen" class="space-y-3 text-sm"></div>
+    <div class="grid md:grid-cols-2 gap-3 mt-4">
+      <details class="bg-gray-50 rounded-lg p-3 text-xs"><summary class="font-semibold cursor-pointer">JSON enviado</summary><pre id="resRequest" class="mt-2 whitespace-pre-wrap break-all"></pre></details>
+      <details class="bg-gray-50 rounded-lg p-3 text-xs"><summary class="font-semibold cursor-pointer">Respuesta del API</summary><pre id="resResponse" class="mt-2 whitespace-pre-wrap break-all"></pre></details>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: CONFIGURACIÓN ============ -->
+<div id="modalConfig" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+  <form id="formConfig" class="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-3 text-sm">
+    <h3 class="text-lg font-bold">Configuración del API</h3>
+    <p class="text-xs bg-amber-50 text-amber-800 rounded-lg p-3">
+      Solo para la demo en habilitación: el token queda guardado en este navegador y el servidor del API debe tener CORS abierto.
+      En producción el token va en tu backend, nunca en el HTML.
+    </p>
+    <label class="block">URL del API <input name="apiUrl" class="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200" placeholder="https://tu-api.com"></label>
+    <label class="block">Token de la empresa (Bearer) <input name="token" class="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200" placeholder="pegue aquí el api_token"></label>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="block">NIT del emisor <input name="nit" class="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200"></label>
+      <label class="block">TestSetId (habilitación) <input name="testSetId" class="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200" placeholder="vacío = envío directo"></label>
+      <label class="block">Prefijo <input name="prefix" class="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200"></label>
+      <label class="block">N.º de resolución <input name="resolution" class="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200"></label>
+      <label class="block">Siguiente número <input name="nextNumber" type="number" class="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200"></label>
+      <label class="block">Enviar correo al cliente
+        <select name="sendmail" class="mt-1 w-full px-3 py-2 rounded-lg border border-gray-200"><option value="false">No</option><option value="true">Sí</option></select>
+      </label>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" id="btnCerrarConfig" class="px-4 py-2 rounded-lg border border-gray-200 font-semibold">Cerrar</button>
+      <button class="px-4 py-2 rounded-lg bg-brand text-white font-semibold">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate2 text-white text-sm px-4 py-2 rounded-lg hidden z-50"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
