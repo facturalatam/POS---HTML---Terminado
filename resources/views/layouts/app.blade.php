@@ -36,6 +36,7 @@
       <a class="{{ request()->routeIs('caja.*') ? $enlaceActivo : $enlace }}" href="{{ route('caja.index') }}">Caja</a>
       @if ($usuario->esAdmin())
         <p class="px-3 pt-4 pb-1 text-xs uppercase tracking-wide text-gray-400">Sistema</p>
+        <a class="{{ request()->routeIs('reportes.*') ? $enlaceActivo : $enlace }}" href="{{ route('reportes.index') }}">Reportes</a>
         <a class="{{ request()->routeIs('configuracion.*') ? $enlaceActivo : $enlace }}" href="{{ route('configuracion.edit') }}">Configuración</a>
       @endif
     </nav>
@@ -61,6 +62,7 @@
           <a href="{{ route('ventas.index') }}">Ventas</a>
           <a href="{{ route('caja.index') }}">Caja</a>
           @if ($usuario->esAdmin())
+            <a href="{{ route('reportes.index') }}">Reportes</a>
             <a href="{{ route('configuracion.edit') }}">Config.</a>
           @endif
           <form method="POST" action="{{ route('logout') }}">

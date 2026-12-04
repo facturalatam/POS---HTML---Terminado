@@ -4,6 +4,7 @@ use App\Http\Controllers\AutenticacionController;
 use App\Http\Controllers\CajaController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,5 +34,10 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::middleware('rol:admin')->group(function () {
         Route::get('/configuracion', [ConfiguracionController::class, 'edit'])->name('configuracion.edit');
         Route::put('/configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+
+        Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
+        Route::get('/reportes/{reporte}/csv', [ReporteController::class, 'exportar'])
+            ->whereIn('reporte', ['dia', 'producto', 'medio-pago'])
+            ->name('reportes.csv');
     });
 });

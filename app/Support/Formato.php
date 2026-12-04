@@ -12,4 +12,10 @@ class Formato
 
         return '$ '.number_format($numero, $decimales, ',', '.');
     }
+
+    // 39270,00: número para CSV que Excel en español reconoce
+    public static function numero(mixed $valor): string
+    {
+        return number_format((float) $valor, 2, ',', '');
+    }
 }

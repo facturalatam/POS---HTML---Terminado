@@ -14,18 +14,19 @@ Punto de venta (POS) web que factura electrónicamente con el API DIAN Enterpris
 
 | Ruta | Qué hay |
 | --- | --- |
-| `routes/web.php` | Todas las rutas (en español): `/ingresar`, `/salir`, `/pos`, `/ventas`, `/ventas/{venta}`, `/ventas/{venta}/reenviar`, `/ventas/{venta}/estado`, `/caja` (GET ver, POST abrir), `/caja/{caja}` (resumen imprimible), `/caja/{caja}/cerrar`, `/configuracion` (solo admin) |
-| `app/Http/Controllers` | `AutenticacionController`, `PosController`, `VentaController`, `CajaController`, `ConfiguracionController`. Delgados: validan con FormRequest y llaman al servicio |
+| `routes/web.php` | Todas las rutas (en español): `/ingresar`, `/salir`, `/pos`, `/ventas`, `/ventas/{venta}`, `/ventas/{venta}/reenviar`, `/ventas/{venta}/estado`, `/caja` (GET ver, POST abrir), `/caja/{caja}` (resumen imprimible), `/caja/{caja}/cerrar`, `/configuracion`, `/reportes` y `/reportes/{reporte}/csv` (solo admin) |
+| `app/Http/Controllers` | `AutenticacionController`, `PosController`, `VentaController`, `CajaController`, `ConfiguracionController`, `ReporteController`. Delgados: validan con FormRequest y llaman al servicio |
 | `app/Http/Requests` | Un `FormRequest` por formulario, con `messages()` y `attributes()` en español |
 | `app/Http/Middleware/VerificarRol.php` | Alias `rol` (`->middleware('rol:admin')`) |
 | `app/Http/Middleware/VerificarActivo.php` | Alias `activo`: cierra la sesión de un usuario desactivado en cada petición |
 | `app/Services/VentaService.php` | **Único lugar donde se crean ventas** (`registrar()`), y también `reenviar()` y `consultarEstado()` |
 | `app/Services/CajaService.php` | `abrir()`: abre la caja del usuario con la base inicial (una caja abierta por usuario). `cerrar()`: bloquea la fila y guarda `cerrada_en`; la caja cerrada no admite ventas. `resumen()`: totales por medio de pago (en centavos), efectivo esperado y documentos del turno. Ver y cerrar: solo el dueño o un admin (`Caja::accesiblePara()`) |
+| `app/Services/ReporteVentasService.php` | Reportes por día, producto y medio de pago (todas las ventas del rango, en cualquier estado; totales en centavos) y sus filas de CSV |
 | `app/Services/ApiDianService.php` | Único cliente HTTP del API DIAN: `enviarFactura()`, `consultarZip()` e `interpretar()` de la respuesta |
 | `app/Models` | Modelos en español con `$table` explícito |
-| `app/Support/Formato.php` | `Formato::pesos()`; en Blade, `@pesos($valor)` |
+| `app/Support/Formato.php` | `Formato::pesos()`; en Blade, `@pesos($valor)`. `Formato::numero()` para montos en CSV (`39270,00`) |
 | `resources/views/layouts/app.blade.php` | Menú lateral, cabecera y pilas `modales` y `scripts` |
-| `resources/views/{pos,ventas,caja,configuracion,auth}` | Pantallas |
+| `resources/views/{pos,ventas,caja,configuracion,reportes,auth}` | Pantallas |
 | `resources/js/pos.js` | Pantalla de venta (carrito, cobro, resultado). Recibe los datos en `window.datosPos` y llama a `POST /ventas` con `fetch` y el token CSRF |
 | `resources/js/app.js` | Comportamiento común: `data-confirmar` en formularios y bloqueo del botón al enviar |
 | `resources/css/app.css` | Tema: `brand` #0047AB, `brand-dark`, `brand-soft`, `ink`, `slate2` y la fuente Plus Jakarta Sans |
@@ -62,7 +63,7 @@ Las reglas nuevas de las ventas (como la de la caja abierta) van en `VentaServic
 - Tablas, columnas, modelos, rutas, variables y mensajes en **español**. Solo conservan su nombre las tablas y columnas del framework (`sessions`, `cache`, `jobs`, `password`, `remember_token`, `created_at`, `updated_at`).
 - **El token del API no llega al navegador.** `APIDIAN_URL` y `APIDIAN_TOKEN` solo están en el `.env` y se leen con `config('services.apidian.*')`. Solo `ApiDianService` llama al API.
 - Pantallas nuevas: extienden `layouts.app` y copian la estructura de las existentes (título `text-2xl font-extrabold`, migas `Inicio · …`, tarjetas `bg-white rounded-2xl border border-gray-200`, botón principal `bg-brand`).
-- Permisos: `auth` y `activo` para todo; `rol:admin` para configuración.
+- Permisos: `auth` y `activo` para todo; `rol:admin` para configuración y reportes.
 - Comentarios: pocos y de una línea, solo donde el código no se entiende solo.
 
 ## Pruebas
