@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AbrirCajaRequest;
+use App\Http\Requests\ArquearCajaRequest;
 use App\Http\Requests\CerrarCajaRequest;
+use App\Models\Arqueo;
 use App\Models\Caja;
 use App\Models\Configuracion;
 use App\Services\CajaService;
@@ -57,6 +59,36 @@ class CajaController extends Controller
             'resumen' => $servicio->resumen($caja),
             'nit' => Configuracion::actual()->nit_emisor,
         ]);
+    }
+
+    public function arqueos(Request $request, Caja $caja): View
+    {
+        abort_unless($caja->accesiblePara($request->user()), 403, 'Solo puede ver sus propias cajas.');
+
+        $caja->load([
+            'cajero',
+            'arqueos' => fn ($q) => $q->with('usuario')->latest('fecha')->latest('id'),
+        ])->loadCount('ventas');
+
+        return view('caja.arqueos', [
+            'caja' => $caja,
+        ]);
+    }
+
+    public function arquear(ArquearCajaRequest $request, Caja $caja, CajaService $servicio): RedirectResponse
+    {
+        $arqueo = $servicio->arquear($caja, $request->user(), $request->validated());
+
+        $diferencia = Formato::pesos(abs((float) $arqueo->diferencia));
+        $resultado = match ($arqueo->resultado()) {
+            Arqueo::FALTANTE => "faltante de {$diferencia}.",
+            Arqueo::SOBRANTE => "sobrante de {$diferencia}.",
+            default => 'caja cuadrada.',
+        };
+
+        return redirect()
+            ->route('caja.arqueos', $caja)
+            ->with('estado', 'Arqueo guardado: '.$resultado);
     }
 
     public function cerrar(CerrarCajaRequest $request, Caja $caja, CajaService $servicio): RedirectResponse

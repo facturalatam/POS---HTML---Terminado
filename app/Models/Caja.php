@@ -37,6 +37,11 @@ class Caja extends Model
         return $this->hasMany(Venta::class);
     }
 
+    public function arqueos(): HasMany
+    {
+        return $this->hasMany(Arqueo::class);
+    }
+
     public function estaAbierta(): bool
     {
         return $this->cerrada_en === null;

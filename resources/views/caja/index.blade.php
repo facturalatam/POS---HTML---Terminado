@@ -10,7 +10,10 @@
         <p class="text-sm text-gray-500">Inicio · Caja</p>
       </div>
       @if ($abierta)
-        <a href="{{ route('pos') }}" class="px-4 py-2 rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">Ir al punto de venta</a>
+        <div class="flex flex-wrap gap-2">
+          <a href="{{ route('caja.arqueos', $abierta) }}" class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold text-gray-600 hover:bg-gray-50">Arqueo de caja</a>
+          <a href="{{ route('pos') }}" class="px-4 py-2 rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">Ir al punto de venta</a>
+        </div>
       @endif
     </div>
 

@@ -14,13 +14,13 @@ Punto de venta (POS) web que factura electrónicamente con el API DIAN Enterpris
 
 | Ruta | Qué hay |
 | --- | --- |
-| `routes/web.php` | Todas las rutas (en español): `/ingresar`, `/salir`, `/pos`, `/ventas`, `/ventas/{venta}`, `/ventas/{venta}/reenviar`, `/ventas/{venta}/estado`, `/caja` (GET ver, POST abrir), `/caja/{caja}` (resumen imprimible), `/caja/{caja}/cerrar`, `/configuracion`, `/reportes` y `/reportes/{reporte}/csv` (solo admin) |
+| `routes/web.php` | Todas las rutas (en español): `/ingresar`, `/salir`, `/pos`, `/ventas`, `/ventas/{venta}`, `/ventas/{venta}/reenviar`, `/ventas/{venta}/estado`, `/caja` (GET ver, POST abrir), `/caja/{caja}` (resumen imprimible), `/caja/{caja}/cerrar`, `/caja/{caja}/arqueos` (GET arqueo ciego e historial, POST guardar arqueo), `/configuracion`, `/reportes` y `/reportes/{reporte}/csv` (solo admin) |
 | `app/Http/Controllers` | `AutenticacionController`, `PosController`, `VentaController`, `CajaController`, `ConfiguracionController`, `ReporteController`. Delgados: validan con FormRequest y llaman al servicio |
 | `app/Http/Requests` | Un `FormRequest` por formulario, con `messages()` y `attributes()` en español |
 | `app/Http/Middleware/VerificarRol.php` | Alias `rol` (`->middleware('rol:admin')`) |
 | `app/Http/Middleware/VerificarActivo.php` | Alias `activo`: cierra la sesión de un usuario desactivado en cada petición |
 | `app/Services/VentaService.php` | **Único lugar donde se crean ventas** (`registrar()`), y también `reenviar()` y `consultarEstado()` |
-| `app/Services/CajaService.php` | `abrir()`: abre la caja del usuario con la base inicial (una caja abierta por usuario). `cerrar()`: bloquea la fila y guarda `cerrada_en`; la caja cerrada no admite ventas. `resumen()`: totales por medio de pago (en centavos), efectivo esperado y documentos del turno. Ver y cerrar: solo el dueño o un admin (`Caja::accesiblePara()`) |
+| `app/Services/CajaService.php` | `abrir()`: abre la caja del usuario con la base inicial (una caja abierta por usuario). `cerrar()`: bloquea la fila y guarda `cerrada_en`; la caja cerrada no admite ventas. `resumen()`: totales por medio de pago (en centavos), efectivo esperado y documentos del turno. `arquear()`: bloquea la caja abierta, calcula el efectivo esperado en centavos y guarda el arqueo. Ver, arquear y cerrar: solo el dueño o un admin (`Caja::accesiblePara()`) |
 | `app/Services/ReporteVentasService.php` | Reportes por día, producto y medio de pago (todas las ventas del rango, en cualquier estado; totales en centavos) y sus filas de CSV |
 | `app/Services/ApiDianService.php` | Único cliente HTTP del API DIAN: `enviarFactura()`, `consultarZip()` e `interpretar()` de la respuesta |
 | `app/Models` | Modelos en español con `$table` explícito |
@@ -40,7 +40,8 @@ Punto de venta (POS) web que factura electrónicamente con el API DIAN Enterpris
 - `clientes` (`Cliente`): datos del adquiriente. Los `tipo_*_id` y `municipio_id` son ids de las tablas del API. `datosApi()` arma el bloque `customer`.
 - `medios_pago` (`MedioPago`): `codigo_dian` 10 efectivo, 47 transferencia, 48 tarjeta crédito, 49 tarjeta débito.
 - `configuraciones` (`Configuracion`): **una sola fila** (`Configuracion::actual()`): nit_emisor, prefijo, resolución, `siguiente_numero`, test_set_id, enviar_correo.
-- `cajas` (`Caja`): turno de caja de un usuario (`usuario_id`), `base_inicial`, `abierta_en`, `cerrada_en` (nulo = abierta). La columna generada `abierta_usuario_id` tiene índice único: un usuario no puede tener dos cajas abiertas. `Usuario::cajaAbierta()` da la caja abierta del usuario.
+- `cajas` (`Caja`): turno de caja de un usuario (`usuario_id`), `base_inicial`, `abierta_en`, `cerrada_en` (nulo = abierta). La columna generada `abierta_usuario_id` tiene índice único: un usuario no puede tener dos cajas abiertas. `Usuario::cajaAbierta()` da la caja abierta del usuario. `Caja::accesiblePara($usuario)`: el cajero solo ve, arquea y cierra sus cajas; el admin, todas.
+- `arqueos` (`Arqueo`): conteo del efectivo de una caja abierta (`caja_id`), quién lo hizo (`usuario_id`) y cuándo (`fecha`), con `ventas_efectivo`, `efectivo_esperado`, `efectivo_contado` y `diferencia` (contado − esperado: negativa = faltante, positiva = sobrante, cero = cuadrado). Esperado = base inicial + suma de `total` de las ventas de la caja con medio de pago efectivo (código 10), en cualquier estado DIAN. Se calcula y se guarda al momento del arqueo (no se recalcula) y el arqueo no cierra la caja. Es ciego: la pantalla del arqueo (`/caja/{caja}/arqueos`) no muestra el esperado antes de guardar; el resumen de cierre (`/caja/{caja}`) sí lo muestra.
 - `ventas` (`Venta`): cajero (`usuario_id`), caja (`caja_id`, nulo en ventas anteriores a las cajas), cliente, medio de pago, prefijo + `numero` (único por prefijo), resolución, fecha, subtotal, iva, total, recibido, cambio, `estado`, cufe, zip_key, qr, url_pdf, url_xml, mensaje, `solicitud` (JSON enviado), `respuesta` (JSON del API), intentos.
 - `venta_detalles` (`VentaDetalle`): código, descripción, cantidad, precio, porcentaje_iva, base, iva, total.
 

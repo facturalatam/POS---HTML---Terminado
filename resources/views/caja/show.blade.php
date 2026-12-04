@@ -29,6 +29,7 @@
       </div>
       <div class="flex flex-wrap gap-2">
         <button type="button" data-imprimir class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold text-gray-600 hover:bg-gray-50">Imprimir</button>
+        <a href="{{ route('caja.arqueos', $caja) }}" class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold text-gray-600 hover:bg-gray-50">{{ $caja->estaAbierta() ? 'Arqueo de caja' : 'Ver arqueos' }}</a>
         @if ($caja->estaAbierta())
           <form method="POST" action="{{ route('caja.cerrar', $caja) }}" data-confirmar="{{ $confirmar }}">
             @csrf

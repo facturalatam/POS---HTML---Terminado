@@ -30,6 +30,8 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::post('/caja', [CajaController::class, 'abrir'])->name('caja.abrir');
     Route::get('/caja/{caja}', [CajaController::class, 'show'])->name('caja.show');
     Route::post('/caja/{caja}/cerrar', [CajaController::class, 'cerrar'])->name('caja.cerrar');
+    Route::get('/caja/{caja}/arqueos', [CajaController::class, 'arqueos'])->name('caja.arqueos');
+    Route::post('/caja/{caja}/arqueos', [CajaController::class, 'arquear'])->name('caja.arquear');
 
     Route::middleware('rol:admin')->group(function () {
         Route::get('/configuracion', [ConfiguracionController::class, 'edit'])->name('configuracion.edit');

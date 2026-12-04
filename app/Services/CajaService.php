@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Arqueo;
 use App\Models\Caja;
 use App\Models\MedioPago;
 use App\Models\Usuario;
@@ -99,7 +100,40 @@ class CajaService
         ];
     }
 
-    protected function centavos($valor): int
+    public function arquear(Caja $caja, Usuario $usuario, array $datos): Arqueo
+    {
+        $contado = $this->centavos($datos['efectivo_contado']);
+
+        return DB::transaction(function () use ($caja, $usuario, $contado) {
+            // Bloquea la caja para que una venta en curso quede contada completa o no contada
+            $bloqueada = Caja::query()->whereNull('cerrada_en')->lockForUpdate()->find($caja->id);
+            if (! $bloqueada) {
+                throw ValidationException::withMessages([
+                    'caja' => "La caja #{$caja->id} está cerrada: no se puede hacer el arqueo.",
+                ]);
+            }
+
+            $ventasEfectivo = Venta::query()
+                ->where('caja_id', $bloqueada->id)
+                ->whereHas('medioPago', fn ($q) => $q->where('codigo_dian', MedioPago::EFECTIVO))
+                ->pluck('total')
+                ->sum(fn ($total) => $this->centavos($total));
+
+            $esperado = $this->centavos($bloqueada->base_inicial) + $ventasEfectivo;
+
+            return Arqueo::create([
+                'caja_id' => $bloqueada->id,
+                'usuario_id' => $usuario->id,
+                'fecha' => now(),
+                'ventas_efectivo' => $this->pesos($ventasEfectivo),
+                'efectivo_esperado' => $this->pesos($esperado),
+                'efectivo_contado' => $this->pesos($contado),
+                'diferencia' => $this->pesos($contado - $esperado),
+            ]);
+        });
+    }
+
+    protected function centavos(mixed $valor): int
     {
         return (int) round(((float) $valor) * 100);
     }
