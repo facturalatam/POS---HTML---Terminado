@@ -31,5 +31,6 @@
         <env name="APIDIAN_URL" value="https://apidian.test" force="true"/>
         <env name="APIDIAN_TOKEN" value="token-de-prueba" force="true"/>
         <env name="APIDIAN_TIMEOUT" value="5" force="true"/>
+        <env name="APIDIAN_API_KEY" value="clave-de-prueba" force="true"/>
     </php>
 </phpunit>

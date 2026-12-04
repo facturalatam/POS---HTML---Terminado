@@ -25,7 +25,10 @@ class Configuracion extends Model
         'siguiente_numero',
         'test_set_id',
         'enviar_correo',
+        'enlace_dian',
     ];
+
+    protected $hidden = ['enlace_dian'];
 
     protected function casts(): array
     {

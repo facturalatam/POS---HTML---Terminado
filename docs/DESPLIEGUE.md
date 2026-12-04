@@ -41,6 +41,7 @@ CACHE_STORE=database
 APIDIAN_URL=https://api.midominio.com
 APIDIAN_TOKEN=el-api-token-de-la-empresa
 APIDIAN_TIMEOUT=90
+APIDIAN_API_KEY=la-xml-query-api-key-del-api
 ```
 
 - `APP_DEBUG=false` siempre en producción: con `true`, un error muestra la configuración en pantalla.

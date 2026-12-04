@@ -80,4 +80,74 @@ class ConfiguracionTest extends TestCase
 
         $this->assertSame('SETP', Configuracion::actual()->prefijo);
     }
+
+    public function test_el_admin_guarda_el_enlace_de_la_dian_sin_cambiar_la_numeracion(): void
+    {
+        $enlace = 'https://catalogo-vpfe.dian.gov.co/User/AuthToken?pk=10910094|900111222&rk=900111222&token=abc';
+        $numero = Configuracion::actual()->siguiente_numero;
+
+        $this->actingAs($this->admin())
+            ->put('/configuracion/enlace-dian', ['enlace_dian' => "  {$enlace}  "])
+            ->assertRedirect('/configuracion')
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('estado_enlace', 'Enlace de la DIAN guardado.');
+
+        $configuracion = Configuracion::actual();
+        $this->assertSame($enlace, $configuracion->enlace_dian);
+        $this->assertSame($numero, $configuracion->siguiente_numero);
+
+        $this->actingAs($this->admin())
+            ->put('/configuracion/enlace-dian', ['enlace_dian' => ''])
+            ->assertSessionHas('estado_enlace', 'Enlace de la DIAN eliminado.');
+
+        $this->assertNull(Configuracion::actual()->enlace_dian);
+    }
+
+    public function test_no_acepta_un_enlace_de_otro_dominio(): void
+    {
+        $this->actingAs($this->admin())
+            ->from('/configuracion')
+            ->put('/configuracion/enlace-dian', ['enlace_dian' => 'https://dian.gov.co.otro.com/token=abc'])
+            ->assertRedirect('/configuracion')
+            ->assertSessionHasErrorsIn('enlaceDian', 'enlace_dian');
+
+        $this->actingAs($this->admin())
+            ->from('/configuracion')
+            ->put('/configuracion/enlace-dian', ['enlace_dian' => 'http://catalogo-vpfe.dian.gov.co/User/AuthToken?token=abc'])
+            ->assertSessionHasErrorsIn('enlaceDian', 'enlace_dian');
+
+        foreach ([
+            'https://evil.example\\@x.dian.gov.co/a',
+            'https://evil.example@catalogo-vpfe.dian.gov.co/User/AuthToken?token=abc',
+            'https://catalogo-vpfe.dian.gov.co.evil.example/a',
+            "https://catalogo-vpfe.dian.gov.co/User/AuthToken?token=abc\nhttps://evil.example",
+        ] as $enlace) {
+            $this->actingAs($this->admin())
+                ->from('/configuracion')
+                ->put('/configuracion/enlace-dian', ['enlace_dian' => $enlace])
+                ->assertSessionHasErrorsIn('enlaceDian', 'enlace_dian');
+        }
+
+        $this->assertNull(Configuracion::actual()->enlace_dian);
+    }
+
+    public function test_un_enlace_en_forma_de_arreglo_da_aviso_de_validacion(): void
+    {
+        $this->actingAs($this->admin())
+            ->from('/configuracion')
+            ->put('/configuracion/enlace-dian', ['enlace_dian' => ['x']])
+            ->assertRedirect('/configuracion')
+            ->assertSessionHasErrorsIn('enlaceDian', 'enlace_dian');
+
+        $this->assertNull(Configuracion::actual()->enlace_dian);
+    }
+
+    public function test_el_cajero_no_cambia_el_enlace_de_la_dian(): void
+    {
+        $this->actingAs(Usuario::where('email', 'cajero@pos.test')->first())
+            ->put('/configuracion/enlace-dian', ['enlace_dian' => 'https://catalogo-vpfe.dian.gov.co/User/AuthToken?token=abc'])
+            ->assertForbidden();
+
+        $this->assertNull(Configuracion::actual()->enlace_dian);
+    }
 }

@@ -13,6 +13,7 @@ Punto de venta (POS) web que emite la factura electrónica con el API DIAN Enter
 - **Ventas:** cada venta queda guardada con su detalle, la caja, el cajero, el medio de pago, los totales y la respuesta del API. Si el API falla o la DIAN rechaza, la venta se reenvía desde su detalle con el mismo número.
 - **Consecutivo en la base de datos:** no se repite aunque dos cajeros vendan al mismo tiempo.
 - **Configuración** (solo `admin`): NIT del emisor, prefijo, resolución, siguiente número, TestSetId y envío de correo.
+- **Facturas de proveedores** (solo `admin`): consulta en la DIAN las facturas recibidas en un rango de fechas, con proveedor (NIT y nombre), número, fecha, CUFE, total y total del rango. Usa el enlace con token que la DIAN envía al correo de la empresa; se pega en Configuración y hay que renovarlo cuando vence.
 - **El token del API está solo en el servidor** (`.env`). El navegador habla con el backend, y el backend con el API: ya no hace falta abrir CORS.
 
 ## Requisitos
@@ -88,6 +89,7 @@ El seeder también carga los 13 productos, las 4 categorías y los 2 clientes de
 | `APIDIAN_URL` | URL del API DIAN, sin `/` al final | `https://api.midominio.com` |
 | `APIDIAN_TOKEN` | `api_token` de la empresa (el que devolvió `POST /api/ubl2.1/config/{nit}/{dv}`) | |
 | `APIDIAN_TIMEOUT` | Segundos de espera de la respuesta del API | `90` |
+| `APIDIAN_API_KEY` | Clave para consultar las facturas de proveedores (la `XML_QUERY_API_KEY` del API); va en el header `X-Api-Key` | |
 | `APP_PORT`, `DB_ROOT_PASSWORD` | Solo para `docker compose` | `8080` |
 
 El NIT del emisor, el prefijo, la resolución, el siguiente número, el TestSetId y el envío de correo **no** van en el `.env`: se cambian en la pantalla **Configuración**.
@@ -99,8 +101,10 @@ El NIT del emisor, el prefijo, la resolución, el siguiente número, el TestSetI
 | Factura directa (síncrono) | `POST /api/ubl2.1/invoice` |
 | Factura al set de pruebas (asíncrono), si hay TestSetId | `POST /api/ubl2.1/invoice/{testSetId}` |
 | Estado del set de pruebas | `POST /api/ubl2.1/status/zip/{zipKey}` |
+| Iniciar la consulta de facturas recibidas (asíncrona) | `POST /api/scrape` |
+| Estado y resultado de la consulta | `GET /api/jobs/{id}` |
 
-`app/Services/ApiDianService.php` hace las peticiones con `Authorization: Bearer <APIDIAN_TOKEN>`, y `app/Services/VentaService.php` arma el JSON de la factura. El JSON enviado y la respuesta del API quedan guardados en cada venta, y se ven en su detalle.
+`app/Services/ApiDianService.php` hace las peticiones de facturas con `Authorization: Bearer <APIDIAN_TOKEN>` y las consultas de facturas recibidas con `X-Api-Key: <APIDIAN_API_KEY>`, y `app/Services/VentaService.php` arma el JSON de la factura. El JSON enviado y la respuesta del API quedan guardados en cada venta, y se ven en su detalle.
 
 ## Pruebas
 
